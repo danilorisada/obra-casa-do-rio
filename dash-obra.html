@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Custos - Obra Residencial</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px 30px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .metric-value {
+            font-size: 40px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .metric-description {
+            font-size: 13px;
+            opacity: 0.85;
+        }
+
+        .dashboard-section h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .chart-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: start;
+            margin-bottom: 40px;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 320px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-size: 13px;
+            transition: all 0.2s ease;
+        }
+
+        .legend-item:hover {
+            background: #eef1f7;
+            transform: translateX(4px);
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .legend-label {
+            flex: 1;
+            color: #2d3748;
+            font-weight: 500;
+        }
+
+        .legend-value {
+            color: #718096;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .chart-container {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .metric-value {
+                font-size: 32px;
+            }
+
+            .content {
+                padding: 20px 15px;
+            }
+        }
+
+        footer {
+            background: #f8f9fa;
+            padding: 20px 30px;
+            text-align: center;
+            color: #718096;
+            font-size: 12px;
+            border-top: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Dashboard de Custos</h1>
+            <p>Obra Residencial - Análise Completa</p>
+        </div>
+
+        <div class="content">
+            <div class="metric-card">
+                <div class="metric-label">Total de Custos da Obra</div>
+                <div class="metric-value">R$ 2.450.000,00</div>
+                <div class="metric-description">Projeto completo com 8 etapas</div>
+            </div>
+
+            <div class="dashboard-section">
+                <h2>Distribuição de Custos por Etapa</h2>
+                
+                <div class="chart-container">
+                    <div class="chart-wrapper">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+
+                    <div class="legend">
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #3B82F6;"></span>
+                            <span class="legend-label">Fundação e estrutura</span>
+                            <span class="legend-value">R$ 490.000</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #10B981;"></span>
+                            <span class="legend-label">Alvenaria e revestimento</span>
+                            <span class="legend-value">R$ 367.500</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #F59E0B;"></span>
+                            <span class="legend-label">Cobertura</span>
+                            <span class="legend-value">R$ 245.000</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #EF4444;"></span>
+                            <span class="legend-label">Instalações elétricas</span>
+                            <span class="legend-value">R$ 245.000</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #8B5CF6;"></span>
+                            <span class="legend-label">Instalações hidráulicas</span>
+                            <span class="legend-value">R$ 220.500</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #06B6D4;"></span>
+                            <span class="legend-label">Acabamentos internos</span>
+                            <span class="legend-value">R$ 514.000</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #EC4899;"></span>
+                            <span class="legend-label">Paisagismo e áreas livres</span>
+                            <span class="legend-value">R$ 147.500</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #14B8A6;"></span>
+                            <span class="legend-label">Segurança e fiscalização</span>
+                            <span class="legend-value">R$ 220.500</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Dashboard atualizado em tempo real | © 2024 - Todos os direitos reservados</p>
+        </footer>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('pieChart').getContext('2d');
+        
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: [
+                    'Fundação e estrutura',
+                    'Alvenaria e revestimento',
+                    'Cobertura',
+                    'Instalações elétricas',
+                    'Instalações hidráulicas',
+                    'Acabamentos internos',
+                    'Paisagismo e áreas livres',
+                    'Segurança e fiscalização'
+                ],
+                datasets: [{
+                    data: [490000, 367500, 245000, 245000, 220500, 514000, 147500, 220500],
+                    backgroundColor: [
+                        '#3B82F6',
+                        '#10B981',
+                        '#F59E0B',
+                        '#EF4444',
+                        '#8B5CF6',
+                        '#06B6D4',
+                        '#EC4899',
+                        '#14B8A6'
+                    ],
+                    borderColor: '#fff',
+                    borderWidth: 2,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        padding: 12,
+                        titleFont: {
+                            size: 13,
+                            weight: 'bold'
+                        },
+                        bodyFont: {
+                            size: 12
+                        },
+                        callbacks: {
+                            label: function(context) {
+                                const value = context.parsed;
+                                const percentage = ((value / 2450000) * 100).toFixed(1);
+                                return 'R$ ' + value.toLocaleString('pt-BR') + ' (' + percentage + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
