@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Custos - Obra Residencial</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px 30px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .metric-value {
+            font-size: 40px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .metric-description {
+            font-size: 13px;
+            opacity: 0.85;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #718096;
+            font-size: 14px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #e2e8f0;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #FEE;
+            border: 1px solid #F88;
+            color: #C33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .dashboard-section h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .chart-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: start;
+            margin-bottom: 40px;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 320px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-size: 13px;
+            transition: all 0.2s ease;
+        }
+
+        .legend-item:hover {
+            background: #eef1f7;
+            transform: translateX(4px);
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .legend-label {
+            flex: 1;
+            color: #2d3748;
+            font-weight: 500;
+            word-break: break-word;
+        }
+
+        .legend-value {
+            color: #718096;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 768px) {
+            .chart-container {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .metric-value {
+                font-size: 32px;
+            }
+
+            .content {
+                padding: 20px 15px;
+            }
+        }
+
+        footer {
+            background: #f8f9fa;
+            padding: 20px 30px;
+            text-align: center;
+            color: #718096;
+            font-size: 12px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+
+        .refresh-btn:hover {
+            background: #764ba2;
+        }
+
+        .refresh-btn:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Dashboard de Custos</h1>
+            <p>Obra Residencial - Dados em Tempo Real</p>
+        </div>
+
+        <div class="content">
+            <div id="errorContainer"></div>
+            
+            <div class="metric-card">
+                <div class="metric-label">Total de Custos da Obra</div>
+                <div class="metric-value" id="totalCost">
+                    <span class="spinner"></span>Carregando...
+                </div>
+                <div class="metric-description" id="itemCount">Conectando ao banco de dados...</div>
+                <button class="refresh-btn" id="refreshBtn">🔄 Atualizar</button>
+            </div>
+
+            <div class="dashboard-section">
+                <h2>Distribuição de Custos por Material</h2>
+                
+                <div class="chart-container">
+                    <div class="chart-wrapper">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+                    <div class="legend" id="legendContainer">
+                        <div class="loading">
+                            <span class="spinner"></span> Carregando dados...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Dashboard atualizado em tempo real | © 2024 - Todos os direitos reservados</p>
+        </footer>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://tehqlxpprtxurdpkyazr.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_OAtDnnPkWXlAzmgXDKhqoQ_uUHUomEN';
+        
+        const { createClient } = window.supabase;
+        const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let chart = null;
+        const colors = [
+            '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6',
+            '#06B6D4', '#EC4899', '#14B8A6', '#D97706', '#059669',
+            '#7C3AED', '#DC2626', '#0891B2', '#A855F7', '#EA580C'
+        ];
+
+        async function loadData() {
+            try {
+                // Limpar erros anteriores
+                document.getElementById('errorContainer').innerHTML = '';
+                
+                // Desabilitar botão enquanto carrega
+                document.getElementById('refreshBtn').disabled = true;
+
+                const { data, error } = await supabase
+                    .from('materiais')
+                    .select('*');
+
+                if (error) {
+                    throw new Error(`Erro ao buscar dados: ${error.message}`);
+                }
+
+                if (!data || data.length === 0) {
+                    throw new Error('Nenhum dado encontrado na tabela "materiais"');
+                }
+
+                // Calcular total
+                const total = data.reduce((sum, item) => {
+                    const valor = parseFloat(item['valor-total']) || 0;
+                    return sum + valor;
+                }, 0);
+
+                // Atualizar card de total
+                document.getElementById('totalCost').innerHTML = `R$ ${total.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                document.getElementById('itemCount').textContent = `${data.length} item${data.length !== 1 ? 'ns' : ''} no banco de dados`;
+
+                // Preparar dados para o gráfico
+                const labels = data.map(item => {
+                    // Tenta usar a primeira coluna de texto que não seja valor-total
+                    const keys = Object.keys(item).filter(k => k !== 'valor-total' && k !== 'id');
+                    if (keys.length > 0) {
+                        return String(item[keys[0]]).substring(0, 30);
+                    }
+                    return `Item ${item.id}`;
+                });
+
+                const values = data.map(item => parseFloat(item['valor-total']) || 0);
+                const dataColors = colors.slice(0, data.length);
+
+                // Atualizar gráfico
+                updateChart(labels, values, dataColors);
+
+                // Atualizar legenda
+                updateLegend(labels, values, dataColors);
+
+                // Reabilitar botão
+                document.getElementById('refreshBtn').disabled = false;
+
+            } catch (error) {
+                console.error('Erro:', error);
+                const errorDiv = document.getElementById('errorContainer');
+                errorDiv.innerHTML = `<div class="error">❌ ${error.message}</div>`;
+                
+                document.getElementById('totalCost').innerHTML = 'Erro ao carregar';
+                document.getElementById('itemCount').textContent = 'Verifique sua conexão';
+                document.getElementById('refreshBtn').disabled = false;
+            }
+        }
+
+        function updateChart(labels, values, dataColors) {
+            const ctx = document.getElementById('pieChart').getContext('2d');
+            
+            if (chart) {
+                chart.destroy();
+            }
+
+            chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: dataColors,
+                        borderColor: '#fff',
+                        borderWidth: 2,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.8)',
+                            padding: 12,
+                            titleFont: {
+                                size: 13,
+                                weight: 'bold'
+                            },
+                            bodyFont: {
+                                size: 12
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.parsed;
+                                    const total = values.reduce((a, b) => a + b, 0);
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return 'R$ ' + value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' (' + percentage + '%)';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateLegend(labels, values, dataColors) {
+            const container = document.getElementById('legendContainer');
+            const total = values.reduce((a, b) => a + b, 0);
+
+            container.innerHTML = labels.map((label, index) => `
+                <div class="legend-item">
+                    <span class="legend-color" style="background: ${dataColors[index]};"></span>
+                    <span class="legend-label">${label}</span>
+                    <span class="legend-value">R$ ${values[index].toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                </div>
+            `).join('');
+        }
+
+        // Carregar dados ao iniciar
+        loadData();
+
+        // Botão de atualizar
+        document.getElementById('refreshBtn').addEventListener('click', loadData);
+
+        // Atualizar a cada 30 segundos (opcional)
+        // setInterval(loadData, 30000);
+    </script>
+</body>
+</html>
